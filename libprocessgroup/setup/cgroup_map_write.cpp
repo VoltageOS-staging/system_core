@@ -144,8 +144,12 @@ static bool MountV2CgroupController(CgroupDescriptor& descriptor) {
 
     if (mount("none", controller->path().c_str(), "cgroup2", MS_NODEV | MS_NOEXEC | MS_NOSUID,
               "memory_recursiveprot") < 0) {
-        PLOG(ERROR) << "Failed to mount cgroup v2";
-        return IsOptionalController(controller);
+        LOG(INFO) << "Mounting memcg with memory_recursiveprot failed. Retrying without.";
+        if (mount("none", controller->path().c_str(), "cgroup2", MS_NODEV | MS_NOEXEC | MS_NOSUID,
+                  nullptr) < 0) {
+            PLOG(ERROR) << "Failed to mount cgroup v2";
+            return IsOptionalController(controller);
+        }
     }
 
     // selinux permissions change after mounting, so it's ok to change mode and owner now
